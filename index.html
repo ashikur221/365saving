@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>৩৬৫ দিনের সঞ্চয় চ্যালেঞ্জ</title>
+<style>
+  :root { color-scheme: light; --orange:#ed6428; --line:#c9d0d8; --blue:#edf3fb; --green:#16845b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f5f7fa; color:#18212b; font-family:system-ui,"Noto Sans Bengali","Hind Siliguri",sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:18px 12px 32px; }
+  header { background:var(--orange); color:white; padding:22px 20px; border-radius:16px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:clamp(24px,4vw,38px); margin:0 0 5px; }
+  .sub { opacity:.95; font-size:14px; }
+  .total { text-align:right; }
+  .total strong { display:block; font-size:clamp(24px,4vw,36px); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0; }
+  .stat { background:white; border:1px solid #e3e8ef; border-radius:12px; padding:12px; }
+  .stat span { display:block; color:#637083; font-size:13px; }
+  .stat strong { display:block; font-size:21px; margin-top:3px; }
+  .progress { height:10px; background:#e4e9ef; border-radius:20px; overflow:hidden; margin:8px 0 16px; }
+  .bar { height:100%; width:0; background:var(--green); transition:width .2s; }
+  .tools { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:12px 0; }
+  .hint { color:#526071; font-size:14px; }
+  button { border:0; border-radius:9px; padding:10px 14px; font:inherit; cursor:pointer; }
+  .reset { background:#fff0eb; color:#b6441b; border:1px solid #f2c5b4; }
+  .grid { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); border-top:1px solid var(--line); border-left:1px solid var(--line); background:white; }
+  .cell { min-width:0; aspect-ratio:1.25; border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:0; padding:3px 1px; background:white; color:#17212b; font-size:clamp(12px,1.7vw,19px); font-weight:650; position:relative; }
+  .cell:nth-child(4n+2), .cell:nth-child(4n+4) { background:var(--blue); }
+  .cell.done { color:#75808d; background:#e4f3eb; text-decoration:line-through; text-decoration-thickness:2px; }
+  .cell.done::after { content:"✓"; position:absolute; right:3px; top:0; color:var(--green); font-size:10px; text-decoration:none; }
+  .cell:focus-visible { outline:3px solid #2563eb; outline-offset:-3px; z-index:1; }
+  .finish { text-align:center; color:var(--green); font-weight:700; padding:16px 8px; }
+  @media(max-width:650px) {
+    .wrap { padding:10px 7px 24px; }
+    header { border-radius:12px; padding:16px 14px; }
+    .stats { gap:6px; }
+    .stat { padding:9px 7px; }
+    .stat strong { font-size:16px; }
+    .stat span { font-size:11px; }
+    .grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .cell { aspect-ratio:1.45; font-size:17px; }
+    .cell:nth-child(4n+2), .cell:nth-child(4n+4) { background:white; }
+    .cell:nth-child(even) { background:var(--blue); }
+    .cell.done { background:#e4f3eb; }
+    .total { text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>৩৬৫ দিনের সঞ্চয় চ্যালেঞ্জ</h1>
+      <div class="sub">২০২৭ মানি প্ল্যান · প্রতিদিন একটি ঘর বেছে নিন</div>
+    </div>
+    <div class="total"><strong id="goal">৳৬৬,৭৯৫</strong><div class="sub">সবগুলো ঘর পূরণ হলে</div></div>
+  </header>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat"><span>জমা হয়েছে</span><strong id="saved">৳০</strong></div>
+    <div class="stat"><span>বাকি লক্ষ্য</span><strong id="remaining">৳৬৬,৭৯৫</strong></div>
+    <div class="stat"><span>সম্পন্ন ঘর</span><strong id="count">০ / ৩৬৫</strong></div>
+  </section>
+  <div class="progress" aria-label="সঞ্চয়ের অগ্রগতি"><div class="bar" id="bar"></div></div>
+  <div class="tools">
+    <div class="hint">যে পরিমাণ টাকা জমা রাখবেন, সেই সংখ্যার ঘরে চাপ দিন। আবার চাপ দিলে টিক উঠে যাবে।</div>
+    <button class="reset" id="reset">সব রিসেট করুন</button>
+  </div>
+  <main>
+    <div class="grid" id="grid" aria-label="সঞ্চয়ের ৩৬৫টি ক্লিকযোগ্য ঘর"></div>
+    <div class="finish" id="finish" hidden>অভিনন্দন! আপনার ৩৬৫ দিনের সঞ্চয় লক্ষ্য পূর্ণ হয়েছে।</div>
+  </main>
+</div>
+<script>
+(() => {
+  const TOTAL = 365;
+  const KEY = "saving-challenge-365-v1";
+  const bn = n => new Intl.NumberFormat("bn-BD").format(n);
+  const money = n => "৳" + bn(n);
+  let completed = new Set();
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) || "[]");
+    if (Array.isArray(stored)) completed = new Set(stored.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL));
+  } catch (_) {}
+  const grid = document.getElementById("grid");
+
+  function render() {
+    grid.innerHTML = "";
+    for (let n = 1; n <= TOTAL; n++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cell" + (completed.has(n) ? " done" : "");
+      btn.textContent = bn(n);
+      btn.setAttribute("aria-pressed", completed.has(n) ? "true" : "false");
+      btn.setAttribute("aria-label", `${bn(n)} টাকা ${completed.has(n) ? "জমা হয়েছে" : "জমা দিন"}`);
+      btn.addEventListener("click", () => {
+        if (completed.has(n)) completed.delete(n); else completed.add(n);
+        try { localStorage.setItem(KEY, JSON.stringify([...completed])); } catch (_) {}
+        update();
+        btn.classList.toggle("done", completed.has(n));
+        btn.setAttribute("aria-pressed", completed.has(n) ? "true" : "false");
+        btn.setAttribute("aria-label", `${bn(n)} টাকা ${completed.has(n) ? "জমা হয়েছে" : "জমা দিন"}`);
+      });
+      grid.appendChild(btn);
+    }
+    update();
+  }
+  function update() {
+    const saved = [...completed].reduce((sum, n) => sum + n, 0);
+    const remaining = 66795 - saved;
+    document.getElementById("saved").textContent = money(saved);
+    document.getElementById("remaining").textContent = money(remaining);
+    document.getElementById("count").textContent = `${bn(completed.size)} / ${bn(TOTAL)}`;
+    document.getElementById("bar").style.width = (saved / 66795 * 100) + "%";
+    document.getElementById("finish").hidden = completed.size !== TOTAL;
+  }
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!confirm("আপনি কি নিশ্চিতভাবে সব ঘরের টিক মুছে ফেলতে চান?")) return;
+    completed.clear();
+    try { localStorage.removeItem(KEY); } catch (_) {}
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
